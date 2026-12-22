@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For My Manay ♥</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background 0.8s ease;
+    }
+
+    body.twilight {
+      background: radial-gradient(circle at 50% 42%, #33192d 0%, #1a0d1b 55%, #0c060e 100%);
+      color: #fcebf2;
+    }
+
+    body.daylight {
+      background: radial-gradient(circle at 50% 40%, #fff8fa 0%, #f7e4ec 58%, #ebd0dc 100%);
+      color: #4a2334;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      padding: 0 16px;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .hud-top h1 {
+      font-size: clamp(1.2rem, 3vw, 1.7rem);
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .hud-top p {
+      margin-top: 6px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.65;
+    }
+
+    .hud-bottom {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 10;
+      padding: 0 14px;
+      width: 100%;
+    }
+
+    .btn {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 0.85rem;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: inherit;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body.daylight .btn {
+      border-color: rgba(110, 48, 75, 0.22);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.2);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    body.daylight .btn:hover {
+      background: rgba(255, 255, 255, 0.88);
+    }
+
+    /* Love Note Modal */
+    .note-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 5, 14, 0.58);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .note-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .note-card {
+      max-width: 420px;
+      width: 100%;
+      padding: 34px 30px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(255, 246, 250, 0.96), rgba(252, 232, 240, 0.95));
+      color: #462031;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.35s ease;
+      position: relative;
+    }
+
+    .note-overlay.open .note-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .note-card .heart {
+      font-size: 1.6rem;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .note-card h2 {
+      font-size: 1.35rem;
+      font-weight: 400;
+      margin-bottom: 14px;
+    }
+
+    .note-card p {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: #5c2d42;
+      margin-bottom: 22px;
+    }
+
+    .note-card .signature {
+      font-style: italic;
+      font-size: 1.05rem;
+      margin-bottom: 20px;
+      display: block;
+      color: #8b2e52;
+    }
+
+    .note-close {
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 9px 22px;
+      border-radius: 999px;
+      border: none;
+      background: #9e3157;
+      color: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .note-close:hover {
+      background: #802344;
+    }
+  </style>
+
+  <!-- Import map for Three.js ES Modules via jsDelivr CDN -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="twilight">
+
+  <div id="canvas-container"></div>
+
+  <!-- =========================================================
+       CUSTOMIZE YOUR TITLE & LOVE NOTE HERE
+       ========================================================= -->
+  <div class="hud-top">
+    <h1>Gift from me to you</h1>
+    <p>Drag to view from any angle &bull; Scroll or pinch to zoom</p>
+  </div>
+
+  <div class="hud-bottom">
+    <button class="btn" id="btn-note">💌 Read Note</button>
+    <button class="btn" id="btn-spin">✨ Auto-Spin: On</button>
+    <button class="btn" id="btn-theme">☀️ Daylight Mode</button>
+  </div>
+
+  <div class="note-overlay" id="note-overlay">
+    <div class="note-card">
+      <span class="heart">💐</span>
+      <h2>To My Forever Fiancé,</h2>
+      <p>
+        I coded these flowers just for you—something that floats, blooms from
+        every angle, and never wilts. Counting down every moment until we say
+        "I do."
+      </p>
+      <span class="signature">— Yasin</span>
+      <button class="note-close" id="btn-close-note">Back to Flowers</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================
+    // CUSTOMIZE BOUQUET COLORS HERE
+    // =========================================================
+    const PALETTE = {
+      crimsonRose: 0xd12247,
+      blushRose:   0xf48fb1,
+      peachRose:   0xffab91,
+      creamBloom:  0xfff3e6,
+      lavender:    0xd7b8f3,
+      tulipCoral:  0xf06292,
+      stemGreen:   0x2e6644,
+      leafGreen:   0x387850,
+      calyxGreen:  0x356e4b,
+      ribbon:      0xb81d45,
+      wrapOuter:   0xfce4ec,
+      wrapInner:   0xfff7f2,
+    };
+
+    // =========================================================
+    // 1. SCENE, CAMERA, RENDERER & ORBIT CONTROLS
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      42,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0.2, 1.35, 5.1);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Full 360-degree controls (top, sides, and underneath)
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.35, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 1.9;
+    controls.maxDistance = 11.0;
+    controls.minPolarAngle = 0;         // Can look straight down from above
+    controls.maxPolarAngle = Math.PI;   // Can look straight up from below
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.65;
+
+    // =========================================================
+    // 2. ROMANTIC LIGHTING
+    // =========================================================
+    const hemiLight = new THREE.HemisphereLight(0xffe6f2, 0x3b2638, 1.1);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.1);
+    keyLight.position.set(4, 7, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffb6d0, 1.2);
+    rimLight.position.set(-5, 3.5, -4.5);
+    scene.add(rimLight);
+
+    // Soft under-light so looking up from underneath illuminates stems & ribbon
+    const underLight = new THREE.DirectionalLight(0xdcc8ff, 0.8);
+    underLight.position.set(0, -5, 2.5);
+    scene.add(underLight);
+
+    const glowLight = new THREE.PointLight(0xffd6c2, 1.3, 6.5);
+    glowLight.position.set(0, 1.7, 1.3);
+    scene.add(glowLight);
+
+    // =========================================================
+    // 3. PROCEDURAL BOTANICAL GEOMETRIES
+    // =========================================================
+    function createPetalGeometry(width, height, cupDepth, tipCurl) {
+      const geo = new THREE.PlaneGeometry(width, height, 12, 14);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i) + height * 0.5; // 0 (base) to height (tip)
+
+        const v = y / height;
+        const u = x / (width * 0.5);
+
+        // Taper at the base and round off smoothly at the top
+        const baseTaper = 0.22 + 0.78 * Math.sin((Math.min(v, 0.58) / 0.58) * (Math.PI / 2));
+        const topRound = v > 0.58 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.58) / 0.42, 2))) : 1.0;
+        x *= baseTaper * topRound;
+
+        // Cup edges inward and curl the tip outward/inward
+        const cup = cupDepth * (1 - u * u) * Math.sin(v * Math.PI);
+        const curl = tipCurl * Math.pow(v, 3.2);
+        const z = cup + curl;
+        y -= Math.abs(tipCurl) * 0.24 * Math.pow(v, 3.2);
+
+        pos.setXYZ(i, x, y, z);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function createLeafGeometry(width = 0.19, length = 0.48) {
+      const geo = new THREE.PlaneGeometry(width, length, 8, 12);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i) + length * 0.5;
+
+        const v = y / length;
+        const u = x / (width * 0.5);
+
+        // Pointed almond leaf silhouette
+        const widthProfile = Math.sin(Math.pow(v, 0.72) * Math.PI);
+        x *= widthProfile;
+
+        // Gentle central vein fold + natural downward arch
+        const veinFold = Math.abs(u) * 0.028 * widthProfile;
+        const arch = -0.14 * Math.pow(v, 2.0);
+        const z = veinFold + arch;
+
+        pos.setXYZ(i, x, y, z);
+      }
+
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // Shared materials
+    const stemMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.stemGreen,
+      roughness: 0.65,
+      metalness: 0.02,
+    });
+
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.leafGreen,
+      roughness: 0.48,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+
+    const calyxMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.calyxGreen,
+      roughness: 0.6,
+      side: THREE.DoubleSide,
+    });
+
+    function makePetalMaterial(hexColor, sheenBoost = 0.65) {
+      const base = new THREE.Color(hexColor);
+      const sheen = base.clone().lerp(new THREE.Color(0xffffff), 0.55);
+      return new THREE.MeshPhysicalMaterial({
+        color: base,
+        roughness: 0.52,
+        metalness: 0.02,
+        sheen: sheenBoost,
+        sheenRoughness: 0.42,
+        sheenColor: sheen,
+        side: THREE.DoubleSide,
+      });
+    }
+
+    // Shared petal geometries
+    const roseInnerGeo = createPetalGeometry(0.18, 0.24, 0.065, 0.015);
+    const roseMidGeo   = createPetalGeometry(0.25, 0.28, 0.075, 0.045);
+    const roseOuterGeo = createPetalGeometry(0.30, 0.31, 0.075, 0.085);
+    const blossomGeo   = createPetalGeometry(0.23, 0.34, 0.045, 0.055);
+    const tulipGeo     = createPetalGeometry(0.22, 0.36, 0.095, -0.055);
+    const sharedLeafGeo = createLeafGeometry();
+
+    // Green calyx + sepals under each flower head
+    function createCalyx(scale = 1) {
+      const group = new THREE.Group();
+      const cup = new THREE.Mesh(
+        new THREE.ConeGeometry(0.068 * scale, 0.11 * scale, 10),
+        calyxMat
+      );
+      cup.rotation.x = Math.PI; // Point downward into stem
+      cup.position.y = -0.03 * scale;
+      group.add(cup);
+
+      const sepalGeo = createPetalGeometry(0.05 * scale, 0.13 * scale, 0.015 * scale, 0.04 * scale);
+      for (let i = 0; i < 5; i++) {
+        const pivot = new THREE.Group();
+        pivot.rotation.y = (i / 5) * Math.PI * 2;
+        const sepal = new THREE.Mesh(sepalGeo, calyxMat);
+        sepal.position.z = 0.045 * scale;
+        sepal.rotation.x = 1.25;
+        pivot.add(sepal);
+        group.add(pivot);
+      }
+      return group;
+    }
+
+    // --- Rose Builder ---
+    function createRose(colorHex, scale = 1.0) {
+      const rose = new THREE.Group();
+      const mat = makePetalMaterial(colorHex, 0.72);
+
+      // Tight inner bud core
+      const bud = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 12),
+        mat
+      );
+      bud.scale.set(0.85, 1.4, 0.85);
+      bud.position.y = 0.09;
+      rose.add(bud);
+
+      const layers = [
+        { count: 3, radius: 0.036, tilt: 0.14, geo: roseInnerGeo, y: 0.01, offset: 0.0 },
+        { count: 5, radius: 0.062, tilt: 0.34, geo: roseInnerGeo, y: 0.005, offset: 0.45 },
+        { count: 6, radius: 0.092, tilt: 0.62, geo: roseMidGeo,   y: 0.0, offset: 0.2 },
+        { count: 7, radius: 0.122, tilt: 0.96, geo: roseOuterGeo, y: -0.01, offset: 0.7 },
+      ];
+
+      layers.forEach((layer) => {
+        for (let i = 0; i < layer.count; i++) {
+          const angle = (i / layer.count) * Math.PI * 2 + layer.offset + (Math.random() - 0.5) * 0.14;
+          const pivot = new THREE.Group();
+          pivot.rotation.y = angle;
+
+          const petal = new THREE.Mesh(layer.geo, mat);
+          petal.position.set(0, layer.y, layer.radius);
+          petal.rotation.x = layer.tilt + (Math.random() - 0.5) * 0.07;
+          petal.rotation.z = (Math.random() - 0.5) * 0.08;
+          petal.castShadow = true;
+          petal.receiveShadow = true;
+
+          pivot.add(petal);
+          rose.add(pivot);
+        }
+      });
+
+      rose.add(createCalyx(0.95));
+      rose.scale.setScalar(scale);
+      return rose;
+    }
+
+    // --- Open Blossom / Lily-Peony Builder ---
+    function createBlossom(colorHex, scale = 1.0) {
+      const flower = new THREE.Group();
+      const mat = makePetalMaterial(colorHex, 0.55);
+
+      const rings = [
+        { count: 5, radius: 0.045, tilt: 0.78, offset: 0 },
+        { count: 5, radius: 0.068, tilt: 1.08, offset: Math.PI / 5 },
+      ];
+
+      rings.forEach((ring) => {
+        for (let i = 0; i < ring.count; i++) {
+          const pivot = new THREE.Group();
+          pivot.rotation.y = (i / ring.count) * Math.PI * 2 + ring.offset;
+          const petal = new THREE.Mesh(blossomGeo, mat);
+          petal.position.set(0, 0, ring.radius);
+          petal.rotation.x = ring.tilt;
+          petal.castShadow = true;
+          petal.receiveShadow = true;
+          pivot.add(petal);
+          flower.add(pivot);
+        }
+      });
+
+      // Golden stamen cluster
+      const stamenMat = new THREE.MeshStandardMaterial({
+        color: 0xffd54f,
+        emissive: 0x553300,
+        emissiveIntensity: 0.25,
+        roughness: 0.35,
+      });
+      const filamentMat = new THREE.MeshStandardMaterial({ color: 0xfff5cc, roughness: 0.5 });
+
+      const pistil = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), stamenMat);
+      pistil.position.y = 0.06;
+      flower.add(pistil);
+
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const pivot = new THREE.Group();
+        pivot.rotation.y = a;
+
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.11, 5), filamentMat);
+        stalk.position.set(0, 0.06, 0.025);
+        stalk.rotation.x = 0.42;
+
+        const anther = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), stamenMat);
+        anther.position.set(0, 0.11, 0.05);
+
+        pivot.add(stalk, anther);
+        flower.add(pivot);
+      }
+
+      flower.add(createCalyx(0.85));
+      flower.scale.setScalar(scale);
+      return flower;
+    }
+
+    // --- Tulip Builder ---
+    function createTulip(colorHex, scale = 1.0) {
+      const tulip = new THREE.Group();
+      const mat = makePetalMaterial(colorHex, 0.5);
+
+      for (let ring = 0; ring < 2; ring++) {
+        const count = 3;
+        const offset = ring * (Math.PI / 3);
+        const radius = ring === 0 ? 0.048 : 0.062;
+        const tilt = ring === 0 ? 0.22 : 0.34;
+
+        for (let i = 0; i < count; i++) {
+          const pivot = new THREE.Group();
+          pivot.rotation.y = (i / count) * Math.PI * 2 + offset;
+          const petal = new THREE.Mesh(tulipGeo, mat);
+          petal.position.set(0, 0, radius);
+          petal.rotation.x = tilt;
+          petal.castShadow = true;
+          petal.receiveShadow = true;
+          pivot.add(petal);
+          tulip.add(pivot);
+        }
+      }
+
+      tulip.add(createCalyx(0.8));
+      tulip.scale.setScalar(scale);
+      return tulip;
+    }
+
+    // --- Baby's Breath Sprig Builder ---
+    function createBabysBreath() {
+      const group = new THREE.Group();
+      const pearlMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xffeef5,
+        emissiveIntensity: 0.18,
+        roughness: 0.35,
+      });
+
+      const branchCount = 5;
+      for (let i = 0; i < branchCount; i++) {
+        const a = (i / branchCount) * Math.PI * 2 + Math.random() * 0.4;
+        const spread = 0.07 + Math.random() * 0.09;
+        const height = 0.12 + Math.random() * 0.12;
+
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0, 0),
+          new THREE.Vector3(Math.cos(a) * spread * 0.5, height * 0.55, Math.sin(a) * spread * 0.5),
+          new THREE.Vector3(Math.cos(a) * spread, height, Math.sin(a) * spread),
+        ]);
+        const twig = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.005, 5, false), stemMat);
+        group.add(twig);
+
+        const tip = curve.getPoint(1);
+        for (let b = 0; b < 3; b++) {
+          const bud = new THREE.Mesh(new THREE.SphereGeometry(0.022 + Math.random() * 0.012, 8, 8), pearlMat);
+          bud.position.set(
+            tip.x + (Math.random() - 0.5) * 0.04,
+            tip.y + (Math.random() - 0.5) * 0.04,
+            tip.z + (Math.random() - 0.5) * 0.04
+          );
+          group.add(bud);
+        }
+      }
+      return group;
+    }
+
+    // =========================================================
+    // 4. ASSEMBLE THE HAND-TIED BOUQUET
+    // =========================================================
+    const bouquetGroup = new THREE.Group();
+    scene.add(bouquetGroup);
+
+    const domeCenter = new THREE.Vector3(0, 0.52, 0);
+    const tieY = -0.34;
+    const bottomY = -1.32;
+    const upAxis = new THREE.Vector3(0, 1, 0);
+
+    // Helper: add a bloom + curved stem passing through the ribbon tie point
+    function addFlowerWithStem(mesh, polarDeg, azimuthDeg, radius, stemIdx, totalStems, stemRadius = 0.016) {
+      const phi = THREE.MathUtils.degToRad(polarDeg);
+      const theta = THREE.MathUtils.degToRad(azimuthDeg);
+
+      // Direction vector from dome center
+      const dir = new THREE.Vector3(
+        Math.sin(phi) * Math.cos(theta),
+        Math.cos(phi),
+        Math.sin(phi) * Math.sin(theta)
+      ).normalize();
+
+      const headPos = domeCenter.clone().addScaledVector(dir, radius);
+      mesh.position.copy(headPos);
+      mesh.quaternion.setFromUnitVectors(upAxis, dir);
+      bouquetGroup.add(mesh);
+
+      // Smooth stem path: bottom -> ribbon waist -> tangent entry -> flower calyx
+      const tieAngle = (stemIdx / totalStems) * Math.PI * 2;
+      const tieOffset = 0.045 + (stemIdx % 3) * 0.022;
+      const tiePos = new THREE.Vector3(
+        Math.cos(tieAngle) * tieOffset,
+        tieY,
+        Math.sin(tieAngle) * tieOffset
+      );
+
+      const bottomOffset = 0.13 + (stemIdx % 4) * 0.035;
+      const bottomPos = new THREE.Vector3(
+        Math.cos(tieAngle + 0.15) * bottomOffset,
+        bottomY + (stemIdx % 3) * 0.05,
+        Math.sin(tieAngle + 0.15) * bottomOffset
+      );
+
+      const stemEntry = headPos.clone().addScaledVector(dir, -0.02);
+      const stemTangent = headPos.clone().addScaledVector(dir, -0.28);
+
+      const curve = new THREE.CatmullRomCurve3([bottomPos, tiePos, stemTangent, stemEntry]);
+      const stemGeo = new THREE.TubeGeometry(curve, 24, stemRadius, 7, false);
+      const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+      stemMesh.castShadow = true;
+      bouquetGroup.add(stemMesh);
+    }
+
+    // Curated 3D dome arrangement (18 main blooms + 8 baby's breath sprigs)
+    const flowerSpecs = [
+      // Center hero rose
+      { fn: () => createRose(PALETTE.crimsonRose, 1.15), polar: 2,  az: 0,   r: 0.88 },
+
+      // Inner ring (5 blooms)
+      { fn: () => createRose(PALETTE.blushRose, 1.0),    polar: 26, az: 15,  r: 0.86 },
+      { fn: () => createBlossom(PALETTE.creamBloom, 0.95), polar: 28, az: 88,  r: 0.85 },
+      { fn: () => createRose(PALETTE.peachRose, 1.02),   polar: 25, az: 160, r: 0.86 },
+      { fn: () => createTulip(PALETTE.tulipCoral, 1.0),  polar: 29, az: 232, r: 0.86 },
+      { fn: () => createRose(PALETTE.crimsonRose, 0.98), polar: 27, az: 304, r: 0.86 },
+
+      // Middle ring (6 blooms)
+      { fn: () => createBlossom(PALETTE.lavender, 0.96), polar: 52, az: 45,  r: 0.88 },
+      { fn: () => createRose(PALETTE.crimsonRose, 1.04), polar: 50, az: 105, r: 0.89 },
+      { fn: () => createTulip(PALETTE.creamBloom, 1.02), polar: 54, az: 165, r: 0.87 },
+      { fn: () => createRose(PALETTE.blushRose, 1.02),   polar: 51, az: 225, r: 0.89 },
+      { fn: () => createBlossom(PALETTE.creamBloom, 0.95), polar: 53, az: 285, r: 0.88 },
+      { fn: () => createRose(PALETTE.peachRose, 0.98),   polar: 50, az: 345, r: 0.89 },
+
+      // Outer collar ring (6 blooms angled outward for full 360 side profile)
+      { fn: () => createRose(PALETTE.blushRose, 0.95),   polar: 73, az: 15,  r: 0.85 },
+      { fn: () => createTulip(PALETTE.tulipCoral, 0.95), polar: 75, az: 75,  r: 0.84 },
+      { fn: () => createRose(PALETTE.crimsonRose, 0.96), polar: 72, az: 135, r: 0.85 },
+      { fn: () => createBlossom(PALETTE.lavender, 0.9),  polar: 74, az: 195, r: 0.84 },
+      { fn: () => createRose(PALETTE.peachRose, 0.94),   polar: 73, az: 255, r: 0.85 },
+      { fn: () => createTulip(PALETTE.blushRose, 0.95),  polar: 75, az: 315, r: 0.84 },
+    ];
+
+    // Add baby's breath filler sprigs tucked between blooms
+    for (let i = 0; i < 8; i++) {
+      flowerSpecs.push({
+        fn: () => createBabysBreath(),
+        polar: 38 + (i % 2) * 26,
+        az: i * 45 + 22,
+        r: 0.92,
+        stemRadius: 0.008,
+      });
+    }
+
+    flowerSpecs.forEach((spec, idx) => {
+      addFlowerWithStem(
+        spec.fn(),
+        spec.polar,
+        spec.az,
+        spec.r,
+        idx,
+        flowerSpecs.length,
+        spec.stemRadius || 0.015
+      );
+    });
+
+    // Greenery leaves around the collar and tucked between outer blooms
+    for (let i = 0; i < 16; i++) {
+      const az = (i / 16) * Math.PI * 2 + (i % 2) * 0.12;
+      const polar = i % 2 === 0 ? 1.42 : 1.15; // ~81 deg and ~66 deg
+      const dir = new THREE.Vector3(
+        Math.sin(polar) * Math.cos(az),
+        Math.cos(polar),
+        Math.sin(polar) * Math.sin(az)
+      ).normalize();
+
+      const leaf = new THREE.Mesh(sharedLeafGeo, leafMat);
+      const pos = domeCenter.clone().addScaledVector(dir, 0.72);
+      leaf.position.copy(pos);
+      leaf.quaternion.setFromUnitVectors(upAxis, dir);
+      leaf.rotateX(0.32);
+      leaf.scale.setScalar(0.95 + (i % 3) * 0.15);
+      leaf.castShadow = true;
+      bouquetGroup.add(leaf);
+    }
+
+    // =========================================================
+    // 5. PLEATED ORGANZA WRAP & SATIN RIBBON BOW
+    // =========================================================
+    function createPleatedWrap(topR, botR, height, colorHex, opacity, waveAmp, freq) {
+      const geo = new THREE.CylinderGeometry(topR, botR, height, 80, 18, true);
+      const pos = geo.attributes.position;
+
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i);
+        let y = pos.getY(i);
+        let z = pos.getZ(i);
+
+        const t = (y + height * 0.5) / height; // 0 (bottom) to 1 (top)
+        const angle = Math.atan2(z, x);
+
+        // Organic pleated ruffles strongest near the top rim
+        const ruffle = Math.sin(angle * freq) * waveAmp * Math.pow(t, 1.5)
+                     + Math.cos(angle * (freq * 0.5 + 1)) * (waveAmp * 0.45) * Math.pow(t, 1.8);
+        const r = Math.hypot(x, z);
+        if (r > 0.001) {
+          const scale = (r + ruffle) / r;
+          x *= scale;
+          z *= scale;
+        }
+        y += Math.sin(angle * freq * 0.5) * 0.045 * Math.pow(t, 2.0);
+
+        pos.setXYZ(i, x, y, z);
+      }
+
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: 0.45,
+        metalness: 0.0,
+        transparent: true,
+        opacity,
+        sheen: 0.8,
+        sheenColor: 0xffffff,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+
+      return new THREE.Mesh(geo, mat);
+    }
+
+    const outerWrap = createPleatedWrap(0.95, 0.135, 0.88, PALETTE.wrapOuter, 0.58, 0.085, 10);
+    outerWrap.position.y = 0.04;
+    bouquetGroup.add(outerWrap);
+
+    const innerWrap = createPleatedWrap(0.84, 0.125, 0.82, PALETTE.wrapInner, 0.46, 0.065, 8);
+    innerWrap.position.y = 0.09;
+    innerWrap.rotation.y = 0.28;
+    bouquetGroup.add(innerWrap);
+
+    // Satin Ribbon Band + 3D Bow at the Waist
+    const ribbonMat = new THREE.MeshPhysicalMaterial({
+      color: PALETTE.ribbon,
+      roughness: 0.28,
+      metalness: 0.08,
+      sheen: 0.9,
+      sheenColor: 0xff8da6,
+    });
+
+    const ribbonBand = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.145, 0.142, 0.11, 32),
+      ribbonMat
+    );
+    ribbonBand.position.y = tieY;
+    bouquetGroup.add(ribbonBand);
+
+    // Bow Group on front (+Z) of the waist
+    const bowGroup = new THREE.Group();
+    bowGroup.position.set(0, tieY, 0.145);
+
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 16), ribbonMat);
+    knot.scale.set(1.1, 0.9, 0.85);
+    bowGroup.add(knot);
+
+    // Left & Right Bow Loops
+    [-1, 1].forEach((side) => {
+      const loopCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(side * 0.14, 0.10, 0.04),
+        new THREE.Vector3(side * 0.22, 0.02, 0.02),
+        new THREE.Vector3(side * 0.13, -0.07, 0.03),
+        new THREE.Vector3(0, -0.01, 0),
+      ]);
+      const loopGeo = new THREE.TubeGeometry(loopCurve, 28, 0.024, 8, false);
+      const loopMesh = new THREE.Mesh(loopGeo, ribbonMat);
+      loopMesh.scale.set(1, 1, 0.45); // Flatten into a satin ribbon strip
+      bowGroup.add(loopMesh);
+
+      // Flowing ribbon tails
+      const tailCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(side * 0.01, -0.01, 0),
+        new THREE.Vector3(side * 0.08, -0.18, 0.06),
+        new THREE.Vector3(side * 0.14, -0.40, 0.03),
+        new THREE.Vector3(side * 0.17, -0.58, 0.08),
+      ]);
+      const tailGeo = new THREE.TubeGeometry(tailCurve, 24, 0.021, 8, false);
+      const tailMesh = new THREE.Mesh(tailGeo, ribbonMat);
+      tailMesh.scale.set(1, 1, 0.35);
+      bowGroup.add(tailMesh);
+    });
+
+    bouquetGroup.add(bowGroup);
+
+    // =========================================================
+    // 6. FLOATING AMBIENT MOTES & DRIFTING PETALS
+    // =========================================================
+    function makeGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255, 245, 235, 1)');
+      grad.addColorStop(0.35, 'rgba(255, 200, 220, 0.65)');
+      grad.addColorStop(1, 'rgba(255, 180, 210, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    const moteCount = 90;
+    const motePos = new Float32Array(moteCount * 3);
+    const moteSpeeds = [];
+
+    for (let i = 0; i < moteCount; i++) {
+      const r = 1.2 + Math.random() * 2.8;
+      const theta = Math.random() * Math.PI * 2;
+      motePos[i * 3]     = Math.cos(theta) * r;
+      motePos[i * 3 + 1] = (Math.random() - 0.5) * 4.5;
+      motePos[i * 3 + 2] = Math.sin(theta) * r;
+      moteSpeeds.push(0.12 + Math.random() * 0.22);
+    }
+
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      size: 0.11,
+      map: makeGlowTexture(),
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
+
+    // Floating detached petals drifting gently around the bouquet
+    const floatingPetals = [];
+    const floatPetalColors = [PALETTE.blushRose, PALETTE.crimsonRose, PALETTE.peachRose, PALETTE.creamBloom];
+    for (let i = 0; i < 9; i++) {
+      const pMat = makePetalMaterial(floatPetalColors[i % floatPetalColors.length], 0.6);
+      const pMesh = new THREE.Mesh(roseInnerGeo, pMat);
+      pMesh.scale.setScalar(0.55 + Math.random() * 0.3);
+      scene.add(pMesh);
+
+      floatingPetals.push({
+        mesh: pMesh,
+        orbitRadius: 1.45 + Math.random() * 0.9,
+        angle: (i / 9) * Math.PI * 2,
+        speed: 0.12 + Math.random() * 0.12,
+        baseY: -0.6 + Math.random() * 2.2,
+        bobAmp: 0.15 + Math.random() * 0.15,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // =========================================================
+    // 7. ANIMATION LOOP (HOVERING + SWAY + PARTICLES)
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Smooth magical hover & subtle tilt
+      bouquetGroup.position.y = Math.sin(elapsed * 1.15) * 0.14 + 0.08;
+      bouquetGroup.rotation.z = Math.sin(elapsed * 0.65) * 0.032;
+      bouquetGroup.rotation.x = Math.cos(elapsed * 0.52) * 0.024;
+
+      // Rising light motes
+      const positions = moteGeo.attributes.position;
+      for (let i = 0; i < moteCount; i++) {
+        let y = positions.getY(i) + moteSpeeds[i] * 0.008;
+        if (y > 2.6) y = -2.2;
+        positions.setY(i, y);
+      }
+      positions.needsUpdate = true;
+      motes.rotation.y = elapsed * 0.04;
+
+      // Gently orbiting floating petals
+      floatingPetals.forEach((fp) => {
+        fp.angle += fp.speed * 0.006;
+        fp.mesh.position.set(
+          Math.cos(fp.angle) * fp.orbitRadius,
+          fp.baseY + Math.sin(elapsed * 0.9 + fp.phase) * fp.bobAmp,
+          Math.sin(fp.angle) * fp.orbitRadius
+        );
+        fp.mesh.rotation.set(
+          elapsed * 0.45 + fp.phase,
+          elapsed * 0.6 + fp.phase,
+          Math.sin(elapsed * 0.7 + fp.phase) * 0.5
+        );
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // =========================================================
+    // 8. UI CONTROLS & RESPONSIVE RESIZE
+    // =========================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const noteOverlay = document.getElementById('note-overlay');
+    document.getElementById('btn-note').addEventListener('click', () => {
+      noteOverlay.classList.add('open');
+    });
+    document.getElementById('btn-close-note').addEventListener('click', () => {
+      noteOverlay.classList.remove('open');
+    });
+    noteOverlay.addEventListener('click', (e) => {
+      if (e.target === noteOverlay) noteOverlay.classList.remove('open');
+    });
+
+    const btnSpin = document.getElementById('btn-spin');
+    btnSpin.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      btnSpin.textContent = controls.autoRotate ? '✨ Auto-Spin: On' : '✨ Auto-Spin: Off';
+    });
+
+    const btnTheme = document.getElementById('btn-theme');
+    let isTwilight = true;
+    btnTheme.addEventListener('click', () => {
+      isTwilight = !isTwilight;
+      document.body.className = isTwilight ? 'twilight' : 'daylight';
+      btnTheme.textContent = isTwilight ? '☀️ Daylight Mode' : '🌙 Twilight Mode';
+      moteMat.opacity = isTwilight ? 0.8 : 0.35;
+      glowLight.intensity = isTwilight ? 1.3 : 0.7;
+    });
+  </script>
+</body>
+</html>
